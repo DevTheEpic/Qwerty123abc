@@ -1,0 +1,20 @@
+name: Check Kestrel upload tools
+on:
+  push:
+    paths:
+      - '.github/workflows/check-kestrel.yml'
+permissions: {}
+jobs:
+  check:
+    if: github.repository == 'DevTheEpic/Qwerty123abc'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check Unity server and client availability
+        run: |
+          set -eu
+          getent hosts prd-azure-centus-01-cloud.plasticscm.com >/dev/null
+          curl --fail --silent --show-error --location https://uvcs.unity3d.com/linux/repos/deb/pool/main/u/unity/uvcs_amd64/plasticscm-client-core_11.0.16.10784-1_amd64.deb -o client.deb
+          echo '4dbba90c231dc7eed3aad837855342884bd95f87974583b0bf8839d2c09b58a9  client.deb' | sha256sum -c -
+          dpkg-deb -x client.deb client
+          client/opt/plasticscm5/client/cm version
