@@ -34,7 +34,7 @@
     "com.unity.modules.vr": "1.0.0",
     "com.unity.modules.wind": "1.0.0",
     "com.unity.modules.xr": "1.0.0",
-    "com.stresslevelzero.marrow.sdk.extended": "https://github.com/notnotnotswipez/MarrowSDKExt.git#15e31f31279e8affeaf88c43bf67216f669a34ef",
+    "com.stresslevelzero.marrow.sdk": "1.2.1",
     "com.unity.render-pipelines.universal": "8148.0.7-4"
   },
   "scopedRegistries": [

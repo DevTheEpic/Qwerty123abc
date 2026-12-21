@@ -15,7 +15,13 @@ public static class KestrelQuest {
    var issues=new List<MarrowProjectValidation.MarrowValidationRule>();
    MarrowProjectValidation.GetIssues(issues);
    MarrowProjectValidation.FixIssues(issues);
-   if(!MarrowProjectValidation.ValidateProject())throw new InvalidOperationException("Project validation failed");
+   AssetDatabase.SaveAssets();
+   AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+   if(!MarrowProjectValidation.ValidateProject()){
+    issues.Clear();
+    MarrowProjectValidation.GetIssues(issues);
+    throw new InvalidOperationException("Project validation failed: "+string.Join(", ",issues.ConvertAll(x=>x.message)));
+   }
   }
   BuildKestrel.Build();
   const string path="Assets/Kestrel/KestrelKT07.prefab";
@@ -41,8 +47,15 @@ public static class KestrelQuest {
   if(!PalletPackerEditor.PackPallet(pallet,out var result)||result==null||!string.IsNullOrEmpty(result.Error))
    throw new InvalidOperationException("Marrow pack failed: "+result?.Error);
   var folder=AddressablesManager.EvaluateProfileValueBuildPathForPallet(pallet,AddressablesManager.ProfilePalletID);
-  var output=Environment.GetEnvironmentVariable("OUTPUT_DIRECTORY");
-  if(string.IsNullOrWhiteSpace(output))output="BuildArtifacts";
-  Debug.Log(StagePallet.Export(folder,output,pallet.Barcode.ID));
+  var packed=StagePallet.Export(folder,"BuildArtifacts",pallet.Barcode.ID);
+  Debug.Log("Kestrel Android pallet exported: "+packed);
+  if(Application.isBatchMode){
+   Directory.CreateDirectory("Assets/StreamingAssets");
+   File.Copy(packed,"Assets/StreamingAssets/Kestrel-Android-Pallet.zip",true);
+   AssetDatabase.Refresh();
+   var scene=UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene,UnityEditor.SceneManagement.NewSceneMode.Single);
+   if(!UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene,"Assets/Kestrel/Export.unity"))throw new IOException("Scene save failed");
+   EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene("Assets/Kestrel/Export.unity",true)};
+  }
  }
 }

@@ -1,5 +1,4 @@
 using SLZ.Marrow;
-using SLZ.Marrow.Pool;
 using SLZ.Marrow.Interaction;
 using UnityEditor;
 using UnityEngine;
@@ -109,9 +108,13 @@ public static class BuildKestrel {
   taxi.type=LightType.Spot;taxi.range=13;taxi.spotAngle=65;taxi.intensity=2;taxi.enabled=false;
   taxi.transform.localRotation=Quaternion.Euler(10,0,0);
   var entity=root.gameObject.AddComponent<MarrowEntity>();
-  root.gameObject.AddComponent<MarrowBody>();
-  if(!root.GetComponent<Poolee>())root.gameObject.AddComponent<Poolee>();
-  entity.ValidateComponent();
+  var mb=root.gameObject.AddComponent<MarrowBody>();
+  var bodyData=new SerializedObject(mb);
+  var parentField=bodyData.FindProperty("<Entity>k__BackingField");
+  if(parentField!=null){
+   parentField.objectReferenceValue=entity;
+   bodyData.ApplyModifiedPropertiesWithoutUndo();
+  }
   PrefabUtility.SaveAsPrefabAsset(root.gameObject,Dir+"KestrelKT07.prefab",out bool saved);
   Object.DestroyImmediate(root.gameObject);
   if(!saved)throw new IOException("Prefab save failed");
