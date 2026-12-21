@@ -18,12 +18,12 @@ jobs:
           echo '4dbba90c231dc7eed3aad837855342884bd95f87974583b0bf8839d2c09b58a9  client.deb' | sha256sum -c -
           dpkg-deb -x client.deb client
           client/opt/plasticscm5/client/cm version
-          curl -fsSL https://codeload.github.com/DevTheEpic/Qwerty123abc/zip/1f2508c1fb817bf9dc1d2d3e67024c995b493723 -o sources.zip
+          curl -fsSL https://codeload.github.com/DevTheEpic/Qwerty123abc/zip/cbcfa08aa47cc3107fe99b76271a2bc57e7d9cf9 -o sources.zip
           unzip -q sources.zip
-          mv Qwerty123abc-1f2508c1fb817bf9dc1d2d3e67024c995b493723 src
+          mv Qwerty123abc-cbcfa08aa47cc3107fe99b76271a2bc57e7d9cf9 src
           cd src
-          rm README.md
-          test "$(find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1)" = d462dc7f2b8bfd41405f6fc9507ee535cec00c3720fb9e9f00f5208e162e0f79
+          rm -rf README.md .github
+          test "$(find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1)" = bcb9d62bab3d72ce702cbf61fed325139f959fe206690095f5df01d406b15eb2
       - name: Start Unity Version Control sign-in
         run: |
           set -eu
@@ -63,9 +63,16 @@ jobs:
           cm wk create Kestrel "$PWD/work" "$repo" >"$HOME/log" 2>&1
           cd work
           cm update >>"$HOME/log" 2>&1
-          test ! -e Assets && test ! -e Packages && test ! -e ProjectSettings || exit 1
-          cp -R ../src/{Assets,Packages,ProjectSettings} .
-          echo 'Uploading project files'
-          cm add -R Assets Packages ProjectSettings >>"$HOME/log" 2>&1
-          cm ci . -c="Add Kestrel Android project" >>"$HOME/log" 2>&1
+          echo 'Updating build files'
+          for p in Packages/manifest.json Assets/Kestrel/Editor/BuildKestrel.cs Assets/Kestrel/Editor/KestrelQuest.cs Assets/Kestrel/Seats/Seat.cs Assets/Kestrel/Seats/Marrow.asmref; do
+            if test -e "$p"; then
+              cm checkout "$p" >>"$HOME/log" 2>&1
+              cp "../src/$p" "$p"
+            else
+              mkdir -p "$(dirname "$p")"
+              cp "../src/$p" "$p"
+              cm add "$p" >>"$HOME/log" 2>&1
+            fi
+          done
+          cm ci . -c="Build with official Marrow SDK" >>"$HOME/log" 2>&1
           echo 'Kestrel checked in'
