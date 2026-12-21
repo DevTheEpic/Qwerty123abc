@@ -1,14 +1,14 @@
-name: Check Kestrel upload tools
+name: Stage Kestrel in Unity
 on:
   push:
     paths:
       - '.github/workflows/check-kestrel.yml'
 permissions: {}
 jobs:
-  check:
-    if: github.repository == 'DevTheEpic/Qwerty123abc'
+  stage:
+    if: github.repository == 'DevTheEpic/Qwerty123abc' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 14
     steps:
       - name: Check Unity server and client availability
         run: |
@@ -18,3 +18,54 @@ jobs:
           echo '4dbba90c231dc7eed3aad837855342884bd95f87974583b0bf8839d2c09b58a9  client.deb' | sha256sum -c -
           dpkg-deb -x client.deb client
           client/opt/plasticscm5/client/cm version
+          curl -fsSL https://codeload.github.com/DevTheEpic/Qwerty123abc/zip/1f2508c1fb817bf9dc1d2d3e67024c995b493723 -o sources.zip
+          unzip -q sources.zip
+          mv Qwerty123abc-1f2508c1fb817bf9dc1d2d3e67024c995b493723 src
+          cd src
+          rm README.md
+          test "$(find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1)" = d462dc7f2b8bfd41405f6fc9507ee535cec00c3720fb9e9f00f5208e162e0f79
+      - name: Start Unity Version Control sign-in
+        run: |
+          set -eu
+          umask 077
+          echo 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUFuZDB4M2JOUjRYNEVCVHBmdmdkQwo3QjBvcE5qTmNJcmNSNkM4UE44LytzdVFjNHppTjNkYWhlYXRTMDV5TVliaDV1N2NlbnJ5dllVVWhRRS9ZaDJKCmtmVCtSYmN6aEcrYjFyN3RtK0NseUgzeVlNcU5sbXk4Zit2bEUzME4vZXo3T0p4ZWF6ZWNjS25VZWZ2bml3TkkKb2FEN3FIdGlZN1dhY284RTlYQXhhaW9QRXRNdG5SdUlYNmF1cW5TNzNxaWd3WnRhZkR0c3BlNmJDWXlUc1JwcwpzQ0kvMnZlUjdVa2RPQXpRdVZiSTIzN0I3dUdyRTFxV2YrYVl6WjhzT1d3RENUMjNLOThWcmd2cnY4cnZYN2lzClI3VHMwNlBxKy9jTFlveXVtOXhvc2laS0Z0bWcxUzlSOEI4Y2FlVkx5aVpNRXdveTZXQ3c1S2xLWmNXckpsNFUKZmV6ckhKZ2REVEdmRnBYUEtiTlRxMlh3dk9HKy9Yc1RneDlTWW83Rm5jZ2VwUjd2SGxSTDVKTDJmdGpueTcyMApTVzN3QTQ5Yk9RRitXMmNTSFYrNEhMYVd0TDdiUS9EYjdOMEh3a0JZKzd0d2V6elV1K3VZN1k3czZ4Q2JpWUF6Cmc4cXdCd0g4USt2MUZuc2VaVnVuNklyRG9GMUM2bjdEQ1YzbUI3TXFpVTNkQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==' | base64 -d > link-public.pem
+          export HOME="$RUNNER_TEMP/uvcs"
+          mkdir -p "$HOME"
+          nohup client/opt/plasticscm5/client/cm login --machinereadable > "$HOME/status" 2>&1 </dev/null &
+          for i in {1..45}; do
+            if grep -q '^URL' "$HOME/status"; then break; fi
+            sleep 1
+          done
+          grep '^URL' "$HOME/status" | cut -f2 | openssl pkeyutl -encrypt -pubin -inkey link-public.pem -pkeyopt rsa_padding_mode:oaep -out request.bin
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: protected-request
+          path: request.bin
+          retention-days: 1
+      - name: Copy the verified project to KestrelKT07
+        run: |
+          set -eu
+          export PATH="$PWD/client/opt/plasticscm5/client:$PATH"
+          export HOME="$RUNNER_TEMP/uvcs"
+          for i in {1..300}; do
+            if grep -q '^SIGNED_IN' "$HOME/status"; then break; fi
+            if grep -q '^ERROR' "$HOME/status"; then echo 'Unity login failed'; exit 1; fi
+            sleep 2
+          done
+          grep -q '^SIGNED_IN' "$HOME/status"
+          who=$(cm account list --format='{user}')
+          trap 'cm logout "$who" >/dev/null 2>&1 || true' EXIT
+          echo 'Finding Kestrel repository'
+          cm repo list --format='{repname}@{repserver}' > "$HOME/repos" 2>"$HOME/errors"
+          repo=$(grep -E '^(Kestrel KT-07/)?KestrelKT07@' "$HOME/repos")
+          test "$(echo "$repo" | wc -l)" = 1
+          echo 'Creating workspace'
+          cm wk create Kestrel "$PWD/work" "$repo" >"$HOME/log" 2>&1
+          cd work
+          cm update >>"$HOME/log" 2>&1
+          test ! -e Assets && test ! -e Packages && test ! -e ProjectSettings || exit 1
+          cp -R ../src/{Assets,Packages,ProjectSettings} .
+          echo 'Uploading project files'
+          cm add -R Assets Packages ProjectSettings >>"$HOME/log" 2>&1
+          cm ci . -c="Add Kestrel Android project" >>"$HOME/log" 2>&1
+          echo 'Kestrel checked in'
