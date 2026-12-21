@@ -11,6 +11,20 @@ public static class KestrelQuest {
  [MenuItem("Tools/Kestrel/Pack Android pallet")]
  public static void Pack(){
   if(EditorUserBuildSettings.activeBuildTarget!=BuildTarget.Android)throw new InvalidOperationException("Android build target required");
+  var setFormat=typeof(PlayerSettings).GetMethod("SetDefaultTextureCompressionFormat",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Static);
+  if(setFormat==null)throw new MissingMethodException("No Android texture format setting found");
+  var formatType=setFormat.GetParameters()[1].ParameterType;
+  object astc=formatType.IsEnum?Enum.ToObject(formatType,3):Convert.ChangeType(3,formatType);
+  setFormat.Invoke(null,new object[]{BuildTargetGroup.Android,astc});
+  EditorUserBuildSettings.androidBuildSubtarget=MobileTextureSubtarget.ASTC;
+  if(!File.Exists("Assets/TextMesh Pro/Shaders/SDFFunctions.hlsl")){
+   var tmp=UnityEditor.PackageManager.PackageInfo.FindForAssetPath("Packages/com.unity.textmeshpro/package.json");
+   if(tmp!=null){
+    var essentials=Path.Combine(tmp.resolvedPath,"Package Resources","TMP Essential Resources.unitypackage");
+    if(File.Exists(essentials))AssetDatabase.ImportPackage(essentials,false);
+    AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+   }
+  }
   if(!MarrowProjectValidation.ValidateProject()){
    var issues=new List<MarrowProjectValidation.MarrowValidationRule>();
    MarrowProjectValidation.GetIssues(issues);
