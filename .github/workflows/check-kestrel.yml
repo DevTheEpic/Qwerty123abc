@@ -18,12 +18,12 @@ jobs:
           echo '4dbba90c231dc7eed3aad837855342884bd95f87974583b0bf8839d2c09b58a9  client.deb' | sha256sum -c -
           dpkg-deb -x client.deb client
           client/opt/plasticscm5/client/cm version
-          curl -fsSL https://codeload.github.com/DevTheEpic/Qwerty123abc/zip/a7a01c6249af746e9b9b7cc353d95407bf205105 -o sources.zip
+          curl -fsSL https://codeload.github.com/DevTheEpic/Qwerty123abc/zip/09ccbacc4522e78dbb3a6f483c1922b2b30c68c1 -o sources.zip
           unzip -q sources.zip
-          mv Qwerty123abc-a7a01c6249af746e9b9b7cc353d95407bf205105 src
+          mv Qwerty123abc-09ccbacc4522e78dbb3a6f483c1922b2b30c68c1 src
           cd src
           rm -rf README.md .github
-          test "$(find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1)" = b5b3d37ce1f890ad0edb2a0e1eb422c73a4bab0ad22fcc43d51cace79a4acf4f
+          test "$(find . -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1)" = e6d6b8db02a6a8c302a4e6bdc0ae124953e0a9f212cf8692468e3d9248b7be6d
       - name: Start Unity Version Control sign-in
         run: |
           set -eu
@@ -64,7 +64,7 @@ jobs:
           cd work
           cm update >>"$HOME/log" 2>&1
           echo 'Updating build files'
-          for p in Assets/Kestrel/Editor/KestrelQuest.cs; do
+          for p in Assets/Kestrel/Editor/BuildKestrel.cs; do
             if test -e "$p"; then
               cm checkout "$p" >>"$HOME/log" 2>&1
               cp "../src/$p" "$p"
@@ -74,5 +74,5 @@ jobs:
               cm add "$p" >>"$HOME/log" 2>&1
             fi
           done
-          cm ci . -c="Set Android ASTC before packing" >>"$HOME/log" 2>&1
+          cm ci . -c="Use LitMAS on the Kestrel" >>"$HOME/log" 2>&1
           echo 'Kestrel checked in'
