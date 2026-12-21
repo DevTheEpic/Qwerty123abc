@@ -17,8 +17,8 @@ public static class BuildKestrel {
  }
  [MenuItem("Tools/Kestrel/Create airframe")]
  public static void Build(){
-  var shader=Shader.Find("Universal Render Pipeline/Lit")??Shader.Find("Standard");
-  if(!shader)throw new System.Exception("Assign a compatible opaque shader first");
+  var shader=AssetDatabase.LoadAssetAtPath<Shader>("Packages/com.unity.render-pipelines.universal/Shaders/LitMAS/LitMAS.shader");
+  if(!shader)throw new System.Exception("SLZ LitMAS is required for Quest");
   var root=Node(null,"KestrelKT07",Vector3.zero);
   var body=root.gameObject.AddComponent<Rigidbody>();body.isKinematic=true;body.useGravity=false;body.interpolation=RigidbodyInterpolation.Interpolate;
   var materials=new Dictionary<Vector3,Material>();
@@ -38,11 +38,17 @@ public static class BuildKestrel {
     foreach(var pair in byColor){
      var c=pair.Key;
      if(!materials.ContainsKey(c)){
-      var m=new Material(shader);m.color=new Color(c.x,c.y,c.z).gamma;
+      var m=new Material(shader);
       var id=Mathf.RoundToInt(c.x*100);
       string texture=id==56?"Skin":id==62?"Lining":id==63?"Deck":id==64?"Hatch":id==65?"Ramp":"Panel";
-      m.color=Color.white;m.mainTexture=AssetDatabase.LoadAssetAtPath<Texture2D>(Dir+texture+".png");
-      if(!m.mainTexture)throw new IOException("Missing "+texture+".png");
+      var albedo=AssetDatabase.LoadAssetAtPath<Texture2D>(Dir+texture+".png");
+      if(!albedo)throw new IOException("Missing "+texture+".png");
+      if(m.HasProperty("_BaseMap"))m.SetTexture("_BaseMap",albedo);
+      else if(m.HasProperty("_MainTex"))m.SetTexture("_MainTex",albedo);
+      else throw new IOException("Missing LitMAS texture slot");
+      if(m.HasProperty("_BaseColor"))m.SetColor("_BaseColor",Color.white);
+      if(m.HasProperty("_Color"))m.SetColor("_Color",Color.white);
+      Debug.Log("Kestrel material "+shader.name+" "+albedo.name);
       if(m.HasProperty("_Smoothness"))m.SetFloat("_Smoothness",.14f);
       if(id==66){m.EnableKeyword("_EMISSION");m.SetColor("_EmissionColor",Color.black);}
       if(m.HasProperty("_Cull"))m.SetFloat("_Cull",0);
@@ -55,7 +61,7 @@ public static class BuildKestrel {
       AssetDatabase.CreateAsset(pane,Dir+"ExteriorGlass.mat");palette.Add(pane);
      }else palette.Add(materials[c]);
     }
-    mesh.RecalculateBounds();
+    mesh.RecalculateBounds();mesh.RecalculateTangents();
     AssetDatabase.CreateAsset(mesh,Dir+name+".asset");
     part.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
     part.gameObject.AddComponent<MeshRenderer>().sharedMaterials=palette.ToArray();
