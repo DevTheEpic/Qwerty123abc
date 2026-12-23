@@ -1,0 +1,86 @@
+name: Stage Wasp in Unity
+on:
+  push:
+    branches: [wasp-quest-build]
+    paths:
+      - '.github/workflows/stage-wasp.yml'
+permissions: {}
+jobs:
+  stage:
+    if: github.repository == 'DevTheEpic/Qwerty123abc' && github.ref == 'refs/heads/wasp-quest-build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check Unity server and client availability
+        run: |
+          set -eu
+          getent hosts prd-azure-centus-01-cloud.plasticscm.com >/dev/null
+          curl --fail --silent --show-error --location https://uvcs.unity3d.com/linux/repos/deb/pool/main/u/unity/uvcs_amd64/plasticscm-client-core_11.0.16.10784-1_amd64.deb -o client.deb
+          echo '4dbba90c231dc7eed3aad837855342884bd95f87974583b0bf8839d2c09b58a9  client.deb' | sha256sum -c -
+          dpkg-deb -x client.deb client
+          client/opt/plasticscm5/client/cm version
+          umask 077
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out "$RUNNER_TEMP/receiver.pem" 2>/dev/null
+          openssl pkey -in "$RUNNER_TEMP/receiver.pem" -pubout -out receiver.pub
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wasp-receiver
+          path: receiver.pub
+          retention-days: 1
+      - name: Receive the verified source
+        run: |
+          set -eu
+          umask 077
+          for n in {1..100}; do
+            if curl -fsL "https://raw.githubusercontent.com/DevTheEpic/Qwerty123abc/wasp-quest-build/transfer/${GITHUB_RUN_ID}.bin" -o transfer.bin; then break; fi
+            sleep 5
+          done
+          head -c 384 transfer.bin | openssl pkeyutl -decrypt -inkey "$RUNNER_TEMP/receiver.pem" -pkeyopt rsa_padding_mode:oaep -out "$RUNNER_TEMP/password"
+          tail -c +385 transfer.bin | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:"$RUNNER_TEMP/password" -out source.zip
+          rm "$RUNNER_TEMP/receiver.pem" "$RUNNER_TEMP/password"
+          echo 'dec2fa497e459921973a0320f2d92819c7f7296a09fa492262937968e329ed44  source.zip' | sha256sum -c -
+          unzip -q source.zip -d src
+      - name: Start Unity Version Control sign-in
+        run: |
+          set -eu
+          umask 077
+          echo 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUEwMlUzWmx2U0pRTDV1MFQydDlXQQp0K0FZaFhLQk0ydlQ1M3FaY3pQVElZSk5uODYwSXd5Yi9ZNjRHclgrWmlXTFMrL1VvU2pqZ2hhUXdCNjdYcnFSCmUvak0waEloM2pHNmsra0pZL2VhWXQ5STVOTC9zUVN6emgzWDltOWQzQVM2MVdTVEpTZ1RjcUJ2NTFtRngrZTUKK0Z6TFRueHhCajhWdEZaSTc4MW5ZejlHNWRHVEpBRitBQ0FmQWFNUUMrdWdFeDFTeUdLUnpnZXRBanlsdDZBRQpXdmNmUEZzZ0pUeVdXSTZvdm5pWDhhUTQ0NkxVMFJ6aDQ3OTZRbmdHd2Fsd0lrMGZ1MldJZjA3UDZHQ0JtVVR0CjF4WmEzYnVMSGpYSXhRUGxJVzNKVmU3K2VwcXhPNHhGNURLZUxGdklDZ29lMTRZbTkxRnJZZDhKZ25XRzFUMXQKMXU3aDQ2K21VY25TUHRBU28wYmo2Ti9CdURkSnBVejNsQ01xa3cyYnlmRDFxbEsxaXRWTjk4eGlzQ2FBWDZTRApBdTlrb3NCb3MwNzRwcmZsRVJOUVI5ZXdRb2J3STlDTFFsUFFDMGFBNGVxV2NJTWZPS3lyb0J4ZG9FdWVGUHhrCjZFOEx5NWh3U2MvbjltMWV6ZTZvYmtwWnQzY0FZdnAwSlN3cVc1dkR3dU9wQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==' | base64 -d > link-public.pem
+          export HOME="$RUNNER_TEMP/uvcs"
+          mkdir -p "$HOME"
+          nohup client/opt/plasticscm5/client/cm login --machinereadable > "$HOME/status" 2>&1 </dev/null &
+          for i in {1..45}; do
+            if grep -q '^URL' "$HOME/status"; then break; fi
+            sleep 1
+          done
+          grep '^URL' "$HOME/status" | cut -f2 | openssl pkeyutl -encrypt -pubin -inkey link-public.pem -pkeyopt rsa_padding_mode:oaep -out request.bin
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: protected-request
+          path: request.bin
+          retention-days: 1
+      - name: Stage the Wasp project
+        run: |
+          set -eu
+          export PATH="$PWD/client/opt/plasticscm5/client:$PATH"
+          export HOME="$RUNNER_TEMP/uvcs"
+          for i in {1..300}; do
+            if grep -q '^SIGNED_IN' "$HOME/status"; then break; fi
+            if grep -q '^ERROR' "$HOME/status"; then echo 'Unity login failed'; exit 1; fi
+            sleep 2
+          done
+          grep -q '^SIGNED_IN' "$HOME/status"
+          who=$(cm account list --format='{user}')
+          trap 'cm logout "$who" >/dev/null 2>&1 || true' EXIT
+          cm repo list --format='{repname}@{repserver}' > "$HOME/repos" 2>"$HOME/errors"
+          repo=$(grep -E '^(Kestrel KT-07/)?KestrelKT07@' "$HOME/repos")
+          test "$(echo "$repo" | wc -l)" = 1
+          cm wk create Wasp "$PWD/work" "$repo" >"$HOME/log" 2>&1
+          cd work
+          cm update >>"$HOME/log" 2>&1
+          cm branch create br:/main/wasp-quest >>"$HOME/log" 2>&1
+          cm switch br:/main/wasp-quest >>"$HOME/log" 2>&1
+          cm status --header | grep -F '/main/wasp-quest'
+          cp -R ../src WaspUnity
+          cm add -R WaspUnity >>"$HOME/log" 2>&1
+          cm ci . -c="Add KT-04 Wasp" >>"$HOME/log" 2>&1
+          echo "Wasp checked in"
