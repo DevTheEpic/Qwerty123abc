@@ -38,7 +38,7 @@ jobs:
           head -c 384 transfer.bin | openssl pkeyutl -decrypt -inkey "$RUNNER_TEMP/receiver.pem" -pkeyopt rsa_padding_mode:oaep -out "$RUNNER_TEMP/password"
           tail -c +385 transfer.bin | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:"$RUNNER_TEMP/password" -out source.zip
           rm "$RUNNER_TEMP/receiver.pem" "$RUNNER_TEMP/password"
-          echo 'c7dff951ff83e934487f85b11e89f0da5d737fe5cad2f83d34e0469b14e0623a  source.zip' | sha256sum -c -
+          echo '0e95635df362b2dbd0c5bc1b12998f51a96fd1aed359caebcaa24879d1d3693a  source.zip' | sha256sum -c -
           unzip -q source.zip -d src
       - name: Start Unity Version Control sign-in
         run: |
@@ -86,4 +86,4 @@ jobs:
             cp "../../src/$p" "$p"
             true
           done
-          cm ci . -c="Create audio sources before engine filters" >>"$HOME/log" 2>&1
+          cm ci . -c="Restore Wasp components with serialized properties" >>"$HOME/log" 2>&1
