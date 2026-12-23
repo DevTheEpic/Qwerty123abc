@@ -38,13 +38,13 @@ jobs:
           head -c 384 transfer.bin | openssl pkeyutl -decrypt -inkey "$RUNNER_TEMP/receiver.pem" -pkeyopt rsa_padding_mode:oaep -out "$RUNNER_TEMP/password"
           tail -c +385 transfer.bin | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:"$RUNNER_TEMP/password" -out source.zip
           rm "$RUNNER_TEMP/receiver.pem" "$RUNNER_TEMP/password"
-          echo '4df7b2a7393d6c3ad61705c1137474fccda89749429da3abfa1b2ea0b2e644ca  source.zip' | sha256sum -c -
+          echo '259ea4e873b7f05f29eb1c203ad6a4dba74fad71a8fd8c8fbe56163f817ed580  source.zip' | sha256sum -c -
           unzip -q source.zip -d src
       - name: Start Unity Version Control sign-in
         run: |
           set -eu
           umask 077
-          echo 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUE1WG0wVkJJbUVxWllSa2Iwb0s5bgpPOUVMbHQ3SzZEbnpBTUFHNkdSV0JzSWZSdmRkdmduQnZDYzdnU3ovWWo0d2gyM0p6Y056a3RDZWord010cUtzCkQwKzBOZGE4dThxZjJDTkpMMEpvbkxGVFYyRVNvbE1yUWtXRlNYZHNOeFk2aTdBL2h2TmZpRytHcWY5VDYzRDQKT3ZCdkgvWUltT1Z5SXYyWEhpbWtWeFVVM3JSdnVwa1k4TzZpZ0tIenhTc3ZTcUlyUThqbXFmZXprRjllS0NSVQorZWRHUUoxVWFmcDFqZFVKZld4V1lCMUZrakF1Qk5UbWNWNFM5K1pINktEbG81dnZsdmZNUFBKQTF1all1NVpyClJGUy9jUHJXdjl3VFREWlhPdjVzM1lCQUdSWUhtMjJmcXJMK1NuTWFCZjFHUThUN3Q0Q1dRcEV4NEhQOWE2Q1YKL0hrVCtLU3FDUHhBTDlFdHp6YURQMVB1TXJuamEyQWE2QmVKRjdzdVU5Um04b0l4a1hCTnVuU0ZySTU2cGlYcApHejBqQnNYODYwZ2NpR092UmJBZG9FVlR1RHNFVUszdis3MDFIK2JLVXprNFNLMmhSVEpWSGVSQ2dzTjY4dTY5Cmc0a0ZMZjJmNEVlVTVORVpENVhyNVA3bHRsYnk0am9tcy9hNVExeFpNQ3R6QWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==' | base64 -d > link-public.pem
+          echo 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUF3aTltZUhLOGY1V2pzUmFGcWpvSgpWbFFKMVBTWFVWNWFQUC9xamlvR2lnWnVXVWEyS0h5c2lUQmZ0V0NNMnE2UWlxcFQ2enZhKzVpK0pYQkQyeXNyClpZK2p1UTZpcnFpWGROZUVzM0FIVHFDTW1tb25qdnV1VTVNODBjUllHYU0xUWVGeEhHSExjbEFsWXFuOUtvdDMKVjJzTGxRSVo1NWlOR1Fhc3VYb2pYNzFUZzlkbVJPY1IzcnNBc1NYcjI0WE5FVG9TWGdSeTJOcUEvU2JyZEExVwpIZUluTjBmdy90d0RMUDRvNXZvK2xpV3U5UUx5ekNCWmRvUjZtTWJ2U0hMVTFUaXE2WHI5ekxndGJJZVJTMCs3CmZzMlJuRStaZ0hDeFhBdGYxSXZPNUxuMW5RRzJZRkFiOTcxK0x2YXJ3ZW1DZlRlcC91YWs0WjNSSXQzeEliQmMKeGFnMlJ4bGZObjVBTVJMamUzeHpxUDYvQm1CUjAySk9nTmJLQ2ptajBtb3dMS2YyNWIrTTBmU1ZldUcwVTlYegprZDhHSE5tcnlTOHdENUhVVmpjN0NTOTI2enRNMmtTTXBnMTA2VFBtdmlERzdRVzQ3dXlwVk9qNkRBK0l3a2tICm5ZWFRYR1h4TnZldndnZDhDYjUrSDNTYUdGemp3L3BCKzNmd2I3M3pzM0ZuQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==' | base64 -d > link-public.pem
           export HOME="$RUNNER_TEMP/uvcs"
           mkdir -p "$HOME"
           nohup client/opt/plasticscm5/client/cm login --machinereadable > "$HOME/status" 2>&1 </dev/null &
@@ -79,7 +79,7 @@ jobs:
           cm update >>"$HOME/log" 2>&1
           cm switch br:/main/wasp-quest >>"$HOME/log" 2>&1
           cm status --header | grep -F '/main/wasp-quest'
-          cm branch create /main/wasp-quest/private-test --changeset=10 -c="Separate platform tests" >>"$HOME/log" 2>&1
+
           cm switch br:/main/wasp-quest/private-test >>"$HOME/log" 2>&1
           cm status --header | grep -F '/main/wasp-quest/private-test'
           cd WaspUnity
@@ -89,4 +89,4 @@ jobs:
             cp "../../src/$p" "$p"
             true
           done
-          cm ci . -c="Prepare private Android and Windows pallets" >>"$HOME/log" 2>&1
+          cm ci . -c="Restore project texture validation" >>"$HOME/log" 2>&1
