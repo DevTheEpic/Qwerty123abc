@@ -38,7 +38,7 @@ jobs:
           head -c 384 transfer.bin | openssl pkeyutl -decrypt -inkey "$RUNNER_TEMP/receiver.pem" -pkeyopt rsa_padding_mode:oaep -out "$RUNNER_TEMP/password"
           tail -c +385 transfer.bin | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:"$RUNNER_TEMP/password" -out source.zip
           rm "$RUNNER_TEMP/receiver.pem" "$RUNNER_TEMP/password"
-          echo '0e95635df362b2dbd0c5bc1b12998f51a96fd1aed359caebcaa24879d1d3693a  source.zip' | sha256sum -c -
+          echo '9dd6c21d0224c1339e5e8b085713c2824a8cb9d70a1142e0f07e618304e98293  source.zip' | sha256sum -c -
           unzip -q source.zip -d src
       - name: Start Unity Version Control sign-in
         run: |
@@ -80,10 +80,10 @@ jobs:
           cm switch br:/main/wasp-quest >>"$HOME/log" 2>&1
           cm status --header | grep -F '/main/wasp-quest'
           cd WaspUnity
-          for p in Assets/Wasp/Editor/BuildWasp.cs; do
+          for p in Assets/Wasp/Editor/WaspQuest.cs; do
             if test -f "$p"; then cm checkout "$p" >>"$HOME/log" 2>&1; fi
             mkdir -p "$(dirname "$p")"
             cp "../../src/$p" "$p"
             true
           done
-          cm ci . -c="Restore Wasp components with serialized properties" >>"$HOME/log" 2>&1
+          cm ci . -c="Save export scene before packing the Wasp pallet" >>"$HOME/log" 2>&1
