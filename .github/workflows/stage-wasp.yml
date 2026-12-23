@@ -32,13 +32,13 @@ jobs:
           set -eu
           umask 077
           for n in {1..100}; do
-            if curl -fsL "https://raw.githubusercontent.com/DevTheEpic/Qwerty123abc/wasp-quest-build/transfer/${GITHUB_RUN_ID}.bin" -o transfer.bin; then break; fi
+            if curl -fsL "https://raw.githubusercontent.com/DevTheEpic/Qwerty123abc/wasp-quest-build/transfer/${GITHUB_RUN_ID}.bin?try=$n" -o transfer.bin; then break; fi
             sleep 5
           done
           head -c 384 transfer.bin | openssl pkeyutl -decrypt -inkey "$RUNNER_TEMP/receiver.pem" -pkeyopt rsa_padding_mode:oaep -out "$RUNNER_TEMP/password"
           tail -c +385 transfer.bin | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:"$RUNNER_TEMP/password" -out source.zip
           rm "$RUNNER_TEMP/receiver.pem" "$RUNNER_TEMP/password"
-          echo 'dec2fa497e459921973a0320f2d92819c7f7296a09fa492262937968e329ed44  source.zip' | sha256sum -c -
+          echo 'deee8c3ffd59f4e4fd9751a4e9296283d34ab8280aa60b33fd8e52710b0ee41c  source.zip' | sha256sum -c -
           unzip -q source.zip -d src
       - name: Start Unity Version Control sign-in
         run: |
@@ -77,10 +77,13 @@ jobs:
           cm wk create Wasp "$PWD/work" "$repo" >"$HOME/log" 2>&1
           cd work
           cm update >>"$HOME/log" 2>&1
-          cm branch create br:/main/wasp-quest >>"$HOME/log" 2>&1
           cm switch br:/main/wasp-quest >>"$HOME/log" 2>&1
           cm status --header | grep -F '/main/wasp-quest'
-          cp -R ../src WaspUnity
-          cm add -R WaspUnity >>"$HOME/log" 2>&1
-          cm ci . -c="Add KT-04 Wasp" >>"$HOME/log" 2>&1
-          echo "Wasp checked in"
+          cd WaspUnity
+          for p in Assets/Wasp/Editor/BuildWasp.cs; do
+            if test -f "$p"; then cm checkout "$p" >>"$HOME/log" 2>&1; fi
+            mkdir -p "$(dirname "$p")"
+            cp "../../src/$p" "$p"
+            true
+          done
+          cm ci . -c="Set Wasp transforms directly" >>"$HOME/log" 2>&1
