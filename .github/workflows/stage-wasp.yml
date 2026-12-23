@@ -38,13 +38,13 @@ jobs:
           head -c 384 transfer.bin | openssl pkeyutl -decrypt -inkey "$RUNNER_TEMP/receiver.pem" -pkeyopt rsa_padding_mode:oaep -out "$RUNNER_TEMP/password"
           tail -c +385 transfer.bin | openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:"$RUNNER_TEMP/password" -out source.zip
           rm "$RUNNER_TEMP/receiver.pem" "$RUNNER_TEMP/password"
-          echo '9dd6c21d0224c1339e5e8b085713c2824a8cb9d70a1142e0f07e618304e98293  source.zip' | sha256sum -c -
+          echo 'aa2992a282908ab792b5305b249a26dfe402a643cec581eceaac5528f1d50ec8  source.zip' | sha256sum -c -
           unzip -q source.zip -d src
       - name: Start Unity Version Control sign-in
         run: |
           set -eu
           umask 077
-          echo 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUEwMlUzWmx2U0pRTDV1MFQydDlXQQp0K0FZaFhLQk0ydlQ1M3FaY3pQVElZSk5uODYwSXd5Yi9ZNjRHclgrWmlXTFMrL1VvU2pqZ2hhUXdCNjdYcnFSCmUvak0waEloM2pHNmsra0pZL2VhWXQ5STVOTC9zUVN6emgzWDltOWQzQVM2MVdTVEpTZ1RjcUJ2NTFtRngrZTUKK0Z6TFRueHhCajhWdEZaSTc4MW5ZejlHNWRHVEpBRitBQ0FmQWFNUUMrdWdFeDFTeUdLUnpnZXRBanlsdDZBRQpXdmNmUEZzZ0pUeVdXSTZvdm5pWDhhUTQ0NkxVMFJ6aDQ3OTZRbmdHd2Fsd0lrMGZ1MldJZjA3UDZHQ0JtVVR0CjF4WmEzYnVMSGpYSXhRUGxJVzNKVmU3K2VwcXhPNHhGNURLZUxGdklDZ29lMTRZbTkxRnJZZDhKZ25XRzFUMXQKMXU3aDQ2K21VY25TUHRBU28wYmo2Ti9CdURkSnBVejNsQ01xa3cyYnlmRDFxbEsxaXRWTjk4eGlzQ2FBWDZTRApBdTlrb3NCb3MwNzRwcmZsRVJOUVI5ZXdRb2J3STlDTFFsUFFDMGFBNGVxV2NJTWZPS3lyb0J4ZG9FdWVGUHhrCjZFOEx5NWh3U2MvbjltMWV6ZTZvYmtwWnQzY0FZdnAwSlN3cVc1dkR3dU9wQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==' | base64 -d > link-public.pem
+          echo 'LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUF3VmFRK2xlZ0lPZjNBZ1FzdjlSZApkUGRuajFGZngyRjBBdE1IL21YRllxQllJRDNQenB5a1FYZEYxNll1Q3FVeXZNelRqVXRPS001UmRNR2k5VGdwCjhWODdJQVVKOG50MTRHVE9rYWh5RUpGRW15OSs2alo4bGtwMDF1K1gxUFVBU0xPNXJZNDRKd29BanIyTWtMcEQKRjFDSkd2Sm1EbkhQR0V6SXB6SXVTUzhRdEwzV1JYaE1yd3Uzc3Frdnk0TVB3ZVRSWUF0elk4NGdRUjd6bzRvSQpWMkZsSWdRem5uL2M0UlA3dFozUWEyZmVnSmVkckZZemtTenBqV25pRTNpZG1scUJzRzNTZEhRZ20zVUVKWlJwCmFxYUh0b1ZVNU5qMGR3RFd1aW8zS2JaTnpVTTJGaUVuRGVyY1M3Zkp2WXk2c2lIdVJKWWJRNmRIby90Ti9jV2oKeXNSTEMrT2NKUnZoK3Y2UFVYTVRuUE1wT2o5Y3JIN1BSamVjQnFRUDVHQWh0SzVBNmVzRFB3SWRJSk11L21qZwoxbmlscnVLNHR3VnQyUCtnbUZ6R0xkV1BxMjJSWWVBL3A2TUcrWExQakRJWVBBc0hTb3hlMlliU0pPLysxcUl2CkdLa1pYUUZyZndWTTh3alE4NHlDWFpzRTd5THQ0RlgzWmIvNTBLdDJWaW12QWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==' | base64 -d > link-public.pem
           export HOME="$RUNNER_TEMP/uvcs"
           mkdir -p "$HOME"
           nohup client/opt/plasticscm5/client/cm login --machinereadable > "$HOME/status" 2>&1 </dev/null &
@@ -86,4 +86,4 @@ jobs:
             cp "../../src/$p" "$p"
             true
           done
-          cm ci . -c="Save export scene before packing the Wasp pallet" >>"$HOME/log" 2>&1
+          cm ci . -c="Initialize the empty scene before creating the Wasp crate" >>"$HOME/log" 2>&1
